@@ -214,12 +214,12 @@ def api_list_customer_memories(customer_id: str):
 
     load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     memory_service.reload_env()
-    hindsight_runtime.ensure_running()
 
     try:
+        hindsight_runtime.ensure_running()
         result = memory_service.list_customer_memories(clean_id, limit=50)
         return jsonify(result)
-    except MemoryServiceError as exc:
+    except (MemoryServiceError, RuntimeError) as exc:
         return jsonify({"error": str(exc), "memories": [], "count": 0}), 503
 
 
@@ -248,7 +248,7 @@ def api_export_customer_report(customer_id: str):
         hindsight_memories = memory_service.list_customer_memories(clean_id, limit=50).get(
             "memories", []
         )
-    except MemoryServiceError as exc:
+    except (MemoryServiceError, RuntimeError) as exc:
         hindsight_note = f"Hindsight unavailable during export: {exc}"
 
     if fmt == "json":
