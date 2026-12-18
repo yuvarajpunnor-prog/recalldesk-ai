@@ -7,6 +7,7 @@ Groq API (personalized AI responses & triage), and SQLite (conversation transcri
 
 from __future__ import annotations
 
+import html
 import os
 import re
 import uuid
@@ -224,14 +225,21 @@ def api_list_customer_memories(customer_id: str):
 
 @app.route("/api/customers/<customer_id>/export", methods=["GET"])
 def api_export_customer_report(customer_id: str):
-    """Export a clean Markdown support handoff report for a customer."""
+    """Export a support handoff report (printable HTML by default, or txt/json/md)."""
     try:
         clean_id = validate_customer_id(customer_id)
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
+    fmt = request.args.get("format", "html").strip().lower()
+    download = request.args.get("download", "0").lower() in ("1", "true", "yes")
+
     customer = storage.get_customer_summary(clean_id)
     sessions = storage.list_sessions(clean_id)
+    sessions_with_msgs = [
+        {**sess, "messages": storage.get_session_messages(sess["session_id"])}
+        for sess in sessions
+    ]
 
     hindsight_memories: list[dict[str, Any]] = []
     hindsight_note = ""
@@ -241,48 +249,149 @@ def api_export_customer_report(customer_id: str):
             "memories", []
         )
     except MemoryServiceError as exc:
-        hindsight_note = f"_Hindsight Cloud unavailable during export: {exc}_"
+        hindsight_note = f"Hindsight unavailable during export: {exc}"
 
-    lines = [
-        f"# RecallDesk AI — Support Handoff Report (`{clean_id}`)",
-        "",
-        "## Customer Profile",
-        f"- **Customer ID:** `{clean_id}`",
-        f"- **Name:** {customer.get('display_name') or 'Not yet recorded'}",
-        f"- **Preferred Channel:** {customer.get('preferred_channel') or 'Not yet recorded'}",
-        f"- **Business Context:** {customer.get('business_context') or 'Not yet recorded'}",
-        f"- **Latest Category / Priority / Sentiment:** "
-        f"{customer.get('last_category') or '-'} / {customer.get('last_priority') or '-'} / {customer.get('last_sentiment') or '-'}",
-        f"- **Conversations:** {customer.get('session_count', 0)} | **Total Messages:** {customer.get('message_count', 0)}",
-        "",
-        "## Hindsight Cloud Persisted Memories",
-    ]
+    if fmt == "json":
+        return jsonify(
+            {
+                "customer": customer,
+                "hindsight_memories": hindsight_memories,
+                "hindsight_note": hindsight_note,
+                "sessions": sessions_with_msgs,
+            }
+        )
 
-    if hindsight_note:
-        lines.append(hindsight_note)
-    elif hindsight_memories:
-        for idx, mem in enumerate(hindsight_memories, start=1):
-            lines.append(f"{idx}. **[{mem.get('type', 'memory')}]** {mem.get('text', '')}")
-    else:
-        lines.append("_No Hindsight memories stored yet for this customer._")
-
-    lines.append("")
-    lines.append("## Conversation Transcripts")
-    for sess in sessions:
-        lines.append(f"### {sess['title']} (`{sess['session_id']}`)")
-        for msg in storage.get_session_messages(sess["session_id"]):
-            speaker = "Customer" if msg["role"] == "user" else "RecallDesk AI"
-            lines.append(f"- **{speaker}** ({msg['created_at']}): {msg['content']}")
+    if fmt in ("txt", "md"):
+        ext = "txt" if fmt == "txt" else "md"
+        mime = "text/plain" if fmt == "txt" else "text/markdown"
+        lines = [
+            f"RecallDesk AI - Support Handoff Report ({clean_id})",
+            "=" * 56,
+            f"Customer ID: {clean_id}",
+            f"Name: {customer.get('display_name') or 'Not recorded'}",
+            f"Preferred Channel: {customer.get('preferred_channel') or 'Not recorded'}",
+            f"Business Context: {customer.get('business_context') or 'Not recorded'}",
+            f"Category / Priority / Sentiment: "
+            f"{customer.get('last_category') or '-'} / {customer.get('last_priority') or '-'} / {customer.get('last_sentiment') or '-'}",
+            f"Conversations: {customer.get('session_count', 0)} | Total Messages: {customer.get('message_count', 0)}",
+            "",
+            "Persisted Hindsight Memories:",
+        ]
+        if hindsight_note:
+            lines.append(f"  {hindsight_note}")
+        elif hindsight_memories:
+            for idx, mem in enumerate(hindsight_memories, start=1):
+                lines.append(f"  {idx}. [{mem.get('type', 'memory')}] {mem.get('text', '')}")
+        else:
+            lines.append("  No Hindsight memories stored yet.")
         lines.append("")
+        lines.append("Conversation Transcripts:")
+        for sess in sessions_with_msgs:
+            lines.append(f"--- {sess['title']} ({sess['session_id']}) ---")
+            for msg in sess["messages"]:
+                speaker = "Customer" if msg["role"] == "user" else "RecallDesk AI"
+                lines.append(f"[{msg['created_at']}] {speaker}: {msg['content']}")
+            lines.append("")
+        return Response(
+            "\n".join(lines),
+            mimetype=mime,
+            headers={
+                "Content-Disposition": f'attachment; filename="recalldesk-{clean_id}-handoff.{ext}"'
+            },
+        )
 
-    report_md = "\n".join(lines)
-    return Response(
-        report_md,
-        mimetype="text/markdown",
-        headers={
-            "Content-Disposition": f'attachment; filename="recalldesk-{clean_id}-handoff.md"'
-        },
+    # Default: clean, printable HTML report that opens directly in the browser (never VS Code)
+    esc = html.escape
+    mem_items_html = (
+        f'<p class="muted">{esc(hindsight_note)}</p>'
+        if hindsight_note
+        else (
+            "".join(
+                f'<li><span class="badge">{esc(m.get("type", "memory"))}</span> {esc(m.get("text", ""))}</li>'
+                for m in hindsight_memories
+            )
+            if hindsight_memories
+            else '<p class="muted">No Hindsight memories stored yet for this customer.</p>'
+        )
     )
+    if hindsight_memories and not hindsight_note:
+        mem_items_html = f"<ul>{mem_items_html}</ul>"
+
+    sessions_html_parts: list[str] = []
+    for sess in sessions_with_msgs:
+        msgs_html = "".join(
+            f'<div class="msg {esc(m["role"])}">'
+            f'<div class="msg-head"><strong>{"Customer" if m["role"] == "user" else "RecallDesk AI"}</strong>'
+            f'<span>{esc(m["created_at"])}</span></div>'
+            f'<div class="msg-body">{esc(m["content"])}</div></div>'
+            for m in sess["messages"]
+        )
+        sessions_html_parts.append(
+            f'<section class="session"><h3>{esc(sess["title"])} <code>{esc(sess["session_id"])}</code></h3>'
+            f'{msgs_html or "<p class=muted>No messages in this session.</p>"}</section>'
+        )
+
+    report_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecallDesk AI Handoff Report — {esc(clean_id)}</title>
+  <style>
+    body {{ font-family: "Segoe UI", system-ui, sans-serif; background: #141415; color: #ededed; margin: 0; padding: 32px 20px; line-height: 1.55; }}
+    .wrap {{ max-width: 860px; margin: 0 auto; background: #19191b; border: 1px solid rgba(237,237,237,0.1); border-radius: 14px; padding: 28px; }}
+    .top {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid rgba(237,237,237,0.1); padding-bottom: 16px; margin-bottom: 20px; }}
+    h1 {{ margin: 0; font-size: 20px; font-weight: 600; }}
+    .actions {{ display: flex; gap: 8px; flex-wrap: wrap; }}
+    .btn {{ background: #232325; color: #ededed; border: 1px solid rgba(237,237,237,0.16); border-radius: 8px; padding: 7px 12px; font-size: 13px; text-decoration: none; cursor: pointer; }}
+    .btn.primary {{ background: #ededed; color: #141415; border-color: transparent; font-weight: 500; }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 22px; }}
+    .stat {{ background: #0f0f10; border: 1px solid rgba(237,237,237,0.08); border-radius: 8px; padding: 10px 12px; }}
+    .stat small {{ display: block; color: #85858b; font-size: 11.5px; }}
+    h2 {{ font-size: 15px; margin: 22px 0 10px; color: #ededed; }}
+    h3 {{ font-size: 14px; margin: 16px 0 8px; color: #a1a1a6; }}
+    ul {{ padding-left: 18px; margin: 0; }}
+    li {{ margin-bottom: 8px; }}
+    .badge {{ display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #232325; border: 1px solid rgba(237,237,237,0.12); color: #a1a1a6; margin-right: 6px; }}
+    .msg {{ background: #0f0f10; border: 1px solid rgba(237,237,237,0.08); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }}
+    .msg-head {{ display: flex; justify-content: space-between; font-size: 12px; color: #85858b; margin-bottom: 4px; }}
+    .msg-body {{ white-space: pre-wrap; }}
+    .muted {{ color: #85858b; }}
+    @media print {{ body {{ background: #fff; color: #111; }} .wrap {{ border: none; background: #fff; }} .actions {{ display: none; }} .stat, .msg {{ background: #f9f9fb; border-color: #ddd; }} }}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>RecallDesk AI — Support Handoff Report</h1>
+        <div class="muted">Customer ID: <code>{esc(clean_id)}</code></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" onclick="window.print()">Print / Save PDF</button>
+        <a class="btn" href="/api/customers/{esc(clean_id)}/export?format=txt">Download .txt</a>
+        <a class="btn" href="/api/customers/{esc(clean_id)}/export?format=html&download=1">Download .html</a>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="stat"><small>Name</small><strong>{esc(customer.get("display_name") or "-")}</strong></div>
+      <div class="stat"><small>Preferred Channel</small><strong>{esc(customer.get("preferred_channel") or "-")}</strong></div>
+      <div class="stat"><small>Business Context</small><strong>{esc(customer.get("business_context") or "-")}</strong></div>
+      <div class="stat"><small>Category / Priority</small><strong>{esc(customer.get("last_category") or "-")} / {esc(customer.get("last_priority") or "-")}</strong></div>
+      <div class="stat"><small>Conversations / Messages</small><strong>{customer.get("session_count", 0)} / {customer.get("message_count", 0)}</strong></div>
+    </div>
+    <h2>Persisted Hindsight Memories</h2>
+    {mem_items_html}
+    <h2>Conversation Transcripts</h2>
+    {"".join(sessions_html_parts) or '<p class="muted">No conversations recorded yet.</p>'}
+  </div>
+</body>
+</html>"""
+
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="recalldesk-{clean_id}-handoff.html"'
+    return Response(report_html, mimetype="text/html", headers=headers)
 
 
 @app.route("/api/analytics", methods=["GET"])
@@ -490,4 +599,4 @@ def api_chat():
 if __name__ == "__main__":
     hindsight_runtime.ensure_running()
     port = int(os.getenv("PORT", "5000"))
-    app.run(host="127.0.0.1", port=port, debug=False)
+    app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

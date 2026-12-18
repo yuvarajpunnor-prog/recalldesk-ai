@@ -6,6 +6,7 @@ const state = {
   activeView: "workspace",
   customers: [],
   sessions: [],
+  lastMessageCount: -1,
   isSending: false,
 };
 
@@ -267,6 +268,7 @@ async function selectCustomer(customerId, sessionId = "") {
 
   state.sessions = data.sessions || [];
   state.activeSessionId = data.active_session_id || "";
+  state.lastMessageCount = (data.messages || []).length;
 
   renderSessions();
   renderProfile(data.customer, data.latest_triage || {});
@@ -719,10 +721,37 @@ els.messageInput.addEventListener("keydown", (e) => {
 els.refreshVaultBtn.addEventListener("click", loadVaultMemories);
 els.refreshAnalyticsBtn.addEventListener("click", loadAnalytics);
 
+async function syncActiveCustomerQuietly() {
+  if (state.isSending || document.hidden) return;
+  try {
+    await loadCustomers();
+    if (state.activeView !== "workspace") return;
+    const query = state.activeSessionId
+      ? `?session_id=${encodeURIComponent(state.activeSessionId)}`
+      : "";
+    const res = await fetch(
+      `/api/customers/${encodeURIComponent(state.activeCustomerId)}/history${query}`
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    const msgs = data.messages || [];
+    if (msgs.length !== state.lastMessageCount) {
+      state.lastMessageCount = msgs.length;
+      state.sessions = data.sessions || [];
+      renderSessions();
+      renderProfile(data.customer, data.latest_triage || {});
+      renderMessages(msgs);
+      renderRecalledMemories(data.latest_recalled_memories || []);
+      renderActivityFeed(data.activity_logs || []);
+    }
+  } catch (_) {}
+}
+
 // Boot Application
 (async function init() {
   await fetchHealth(false);
   await loadCustomers();
   await selectCustomer("customer_001");
   fetchHealth(true);
+  setInterval(syncActiveCustomerQuietly, 8000);
 })();
