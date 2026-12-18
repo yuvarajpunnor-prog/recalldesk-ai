@@ -753,5 +753,5 @@ async function syncActiveCustomerQuietly() {
   await loadCustomers();
   await selectCustomer("customer_001");
   fetchHealth(true);
-  setInterval(syncActiveCustomerQuietly, 8000);
+  setInterval(syncActiveCustomerQuietly, 30000);
 })();
