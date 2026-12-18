@@ -4,24 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RecallDesk AI — Customer Support That Never Forgets</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Mobile Top Bar -->
     <header class="mobile-header">
-      <button id="mobileMenuBtn" class="icon-btn" type="button" aria-label="Toggle Sidebar">
-        <span>&#9776;</span>
+      <button id="mobileMenuBtn" class="icon-btn" type="button" aria-label="Toggle navigation">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
       </button>
       <div class="brand-inline">
-        <span class="brand-logo-sm">RD</span>
-        <div>
-          <strong>RecallDesk AI</strong>
-          <small>Customer Support That Never Forgets</small>
-        </div>
+        <svg class="brand-glyph" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M8 9h8M8 13h5M8 17h3" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">RecallDesk AI</span>
       </div>
     </header>
 
@@ -29,53 +34,74 @@
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-top">
         <div class="brand">
-          <div class="brand-mark">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
-              <circle cx="12" cy="12" r="3.2" fill="currentColor"/>
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <path d="M8 9h8M8 13h5M8 17h3" />
             </svg>
           </div>
           <div class="brand-text">
             <h1>RecallDesk AI</h1>
-            <p>Customer Support That Never Forgets.</p>
+            <p>Customer support that never forgets</p>
           </div>
         </div>
 
-        <nav class="nav-menu" aria-label="Main Navigation">
+        <nav class="nav-menu" aria-label="Main navigation">
           <button class="nav-item active" data-view="workspace" type="button">
-            <span class="nav-dot"></span>
-            Support Workspace
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
+            <span>Support workspace</span>
           </button>
           <button class="nav-item" data-view="vault" type="button">
-            <span class="nav-dot"></span>
-            Hindsight Memory Vault
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M3 5v14a9 3 0 0 0 18 0V5" />
+                <path d="M3 12a9 3 0 0 0 18 0" />
+              </svg>
+            </span>
+            <span>Memory vault</span>
           </button>
           <button class="nav-item" data-view="analytics" type="button">
-            <span class="nav-dot"></span>
-            Analytics &amp; Impact
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+            </span>
+            <span>Analytics</span>
           </button>
           <button class="nav-item" data-view="guide" type="button">
-            <span class="nav-dot"></span>
-            Setup &amp; Demo Guide
+            <span class="nav-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+              </svg>
+            </span>
+            <span>Setup guide</span>
           </button>
         </nav>
 
         <!-- Customer ID Selector -->
         <section class="sidebar-section">
           <div class="section-label-row">
-            <span class="section-label">Customer Selector</span>
-            <span class="pill-subtle" id="customerCountBadge">1</span>
+            <span class="section-label">Customers</span>
+            <span class="count-meta" id="customerCountBadge">1</span>
           </div>
 
           <form id="newCustomerForm" class="customer-add-form">
             <input
               id="newCustomerInput"
               type="text"
-              placeholder="New ID (e.g. customer_002)"
+              placeholder="Customer ID (e.g. customer_002)"
               autocomplete="off"
               maxlength="64"
             />
-            <button type="submit" class="btn-secondary-sm">Select</button>
+            <button type="submit" class="btn-secondary-sm">Open</button>
           </form>
 
           <div id="customerList" class="customer-list" role="listbox" aria-label="Customers">
@@ -87,21 +113,21 @@
       <!-- System Health Footer -->
       <div class="sidebar-footer">
         <div class="section-label-row">
-          <span class="section-label">Live Integrations</span>
-          <button id="testConnectionsBtn" class="link-btn" type="button">Verify Live</button>
+          <span class="section-label">Connections</span>
+          <button id="testConnectionsBtn" class="link-btn" type="button">Verify</button>
         </div>
         <div class="status-list">
           <div class="status-row">
-            <span>Hindsight Cloud</span>
-            <span id="hindsightStatusBadge" class="status-badge pending">Checking...</span>
+            <span>Hindsight</span>
+            <span id="hindsightStatusBadge" class="status-text pending">Checking</span>
           </div>
           <div class="status-row">
-            <span>Groq LLM</span>
-            <span id="groqStatusBadge" class="status-badge pending">Checking...</span>
+            <span>Groq</span>
+            <span id="groqStatusBadge" class="status-text pending">Checking</span>
           </div>
           <div class="status-row">
-            <span>SQLite Transcripts</span>
-            <span id="dbStatusBadge" class="status-badge ok">Ready</span>
+            <span>Transcripts</span>
+            <span id="dbStatusBadge" class="status-text ok">Ready</span>
           </div>
         </div>
       </div>
@@ -112,7 +138,7 @@
       <!-- Config / Error Alert Banner -->
       <div id="globalBanner" class="alert-banner hidden" role="alert">
         <div class="alert-banner-content">
-          <strong id="globalBannerTitle">Notice</strong>
+          <strong id="globalBannerTitle">Configuration needed</strong>
           <p id="globalBannerMessage"></p>
         </div>
         <button id="closeBannerBtn" class="icon-btn" type="button" aria-label="Dismiss">&times;</button>
@@ -128,28 +154,28 @@
               <div>
                 <div class="chat-title-row">
                   <h2 id="activeCustomerTitle">customer_001</h2>
-                  <span class="tag-chip" id="activeCustomerTag">tag: customer:customer_001</span>
+                  <span class="tag-key" id="activeCustomerTag">customer:customer_001</span>
                 </div>
                 <p class="chat-subtitle">
-                  Persistent Hindsight memory + Groq real-time ticket triage
+                  Memory recalled per customer ID before every reply
                 </p>
               </div>
             </div>
 
             <div class="chat-header-actions">
-              <select id="sessionSelect" class="select-input" aria-label="Conversation Session"></select>
+              <select id="sessionSelect" class="select-input" aria-label="Conversation session"></select>
               <button id="newSessionBtn" class="btn-secondary" type="button" title="Start a fresh conversation while keeping Hindsight memories">
-                + New Conversation
+                New conversation
               </button>
-              <a id="exportReportBtn" class="btn-secondary btn-link" href="/api/customers/customer_001/export" title="Download Markdown Handoff Report">
-                Export Report
+              <a id="exportReportBtn" class="btn-secondary btn-link" href="/api/customers/customer_001/export" title="Download Markdown handoff report">
+                Export report
               </a>
             </div>
           </div>
 
           <!-- Demo Walkthrough Bar -->
           <div class="demo-bar">
-            <span class="demo-label">Live Demo Prompts (<code>customer_001</code>):</span>
+            <span class="demo-label">Demo prompts</span>
             <div class="demo-chips">
               <button
                 type="button"
@@ -157,7 +183,7 @@
                 data-customer="customer_001"
                 data-prompt="My name is Rahul. I use your software for my small business. I prefer email support."
               >
-                1. Intro &amp; Preference (Rahul)
+                1. Intro &amp; preference
               </button>
               <button
                 type="button"
@@ -165,7 +191,7 @@
                 data-customer="customer_001"
                 data-prompt="Our invoice PDF export keeps crashing with Error 502 whenever we generate monthly GST reports."
               >
-                2. Report Issue
+                2. Report Error 502
               </button>
               <button
                 type="button"
@@ -173,7 +199,7 @@
                 data-customer="customer_001"
                 data-prompt="I am having the same problem again."
               >
-                3. Returning: Same Problem
+                3. Returning issue
               </button>
             </div>
           </div>
@@ -186,18 +212,18 @@
           <!-- Live Pipeline Activity Indicator -->
           <div id="pipelineIndicator" class="pipeline-indicator hidden" aria-live="polite">
             <div class="pipeline-step" data-step="recall">
-              <span class="spinner-dot"></span>
-              <span>1. Hindsight <code>recall()</code></span>
+              <span class="step-dot"></span>
+              <span>Recalling memories</span>
             </div>
-            <span class="pipeline-arrow">&rarr;</span>
+            <span class="pipeline-sep">/</span>
             <div class="pipeline-step" data-step="groq">
-              <span class="spinner-dot"></span>
-              <span>2. Groq AI + Triage</span>
+              <span class="step-dot"></span>
+              <span>Drafting reply</span>
             </div>
-            <span class="pipeline-arrow">&rarr;</span>
+            <span class="pipeline-sep">/</span>
             <div class="pipeline-step" data-step="retain">
-              <span class="spinner-dot"></span>
-              <span>3. Hindsight <code>retain()</code></span>
+              <span class="step-dot"></span>
+              <span>Storing context</span>
             </div>
           </div>
 
@@ -206,15 +232,19 @@
 
           <!-- Message Composer -->
           <form id="chatForm" class="chat-composer">
-            <textarea
-              id="messageInput"
-              rows="2"
-              placeholder="Type a customer support message... (Press Enter to send, Shift+Enter for new line)"
-              maxlength="4000"
-            ></textarea>
-            <button id="sendBtn" class="btn-primary" type="submit">
-              <span>Send</span>
-            </button>
+            <div class="composer-input-wrap">
+              <textarea
+                id="messageInput"
+                rows="2"
+                placeholder="Write a customer message"
+                maxlength="4000"
+              ></textarea>
+              <div class="composer-hint">
+                <span><kbd>Enter</kbd> to send</span>
+                <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for new line</span>
+              </div>
+            </div>
+            <button id="sendBtn" class="btn-primary" type="submit">Send</button>
           </form>
         </div>
 
@@ -224,10 +254,10 @@
           <section class="card intel-card">
             <div class="card-header">
               <div>
-                <h3>Customer Profile &amp; Triage</h3>
-                <p class="card-sub">Learned dynamically from Hindsight &amp; Groq</p>
+                <h3>Customer profile</h3>
+                <p class="card-sub">Updated from Hindsight memory and triage</p>
               </div>
-              <span class="pill-accent" id="profileRecurringBadge" style="display:none;">Recurring Issue</span>
+              <span class="tag-alert" id="profileRecurringBadge" style="display:none;">Recurring issue</span>
             </div>
             <div class="profile-grid">
               <div class="profile-stat">
@@ -235,30 +265,30 @@
                 <strong id="profileCustomerId" class="mono">customer_001</strong>
               </div>
               <div class="profile-stat">
-                <span class="stat-label">Customer Name</span>
+                <span class="stat-label">Name</span>
                 <strong id="profileDisplayName">-</strong>
               </div>
               <div class="profile-stat">
-                <span class="stat-label">Preferred Channel</span>
+                <span class="stat-label">Channel</span>
                 <strong id="profileChannel">-</strong>
               </div>
               <div class="profile-stat">
-                <span class="stat-label">Business Context</span>
+                <span class="stat-label">Business</span>
                 <strong id="profileBusiness">-</strong>
               </div>
               <div class="profile-stat">
-                <span class="stat-label">Hindsight Bank</span>
+                <span class="stat-label">Memory bank</span>
                 <strong id="profileBankId" class="mono">-</strong>
               </div>
               <div class="profile-stat">
-                <span class="stat-label">Conversations / Msgs</span>
-                <strong id="profileCounts">0 / 0</strong>
+                <span class="stat-label">Sessions / msgs</span>
+                <strong id="profileCounts" class="tabular">0 / 0</strong>
               </div>
             </div>
             <div id="triageBadgeRow" class="triage-badge-row hidden">
-              <span id="triageCategoryPill" class="triage-pill">General</span>
-              <span id="triagePriorityPill" class="triage-pill">medium</span>
-              <span id="triageSentimentPill" class="triage-pill">neutral</span>
+              <span id="triageCategoryPill" class="triage-tag">General</span>
+              <span id="triagePriorityPill" class="triage-tag">Priority: medium</span>
+              <span id="triageSentimentPill" class="triage-tag">Sentiment: neutral</span>
             </div>
             <p id="triageActionText" class="triage-action hidden"></p>
           </section>
@@ -267,14 +297,14 @@
           <section class="card intel-card memories-card">
             <div class="card-header">
               <div>
-                <h3>Retrieved Hindsight Memories</h3>
-                <p class="card-sub">Context pulled via <code>recall()</code> before Groq replies</p>
+                <h3>Retrieved memories</h3>
+                <p class="card-sub">Pulled via Hindsight <code>recall()</code> before reply</p>
               </div>
-              <span class="pill-memory" id="recalledCountBadge">0 recalled</span>
+              <span class="count-meta" id="recalledCountBadge">0</span>
             </div>
-            <div id="recalledMemoriesList" class="memory-list">
+            <div id="recalledMemoriesList" class="memory-ledger">
               <div class="empty-state-sm">
-                No memories recalled yet. Send a message to run Hindsight <code>recall()</code>.
+                No memories recalled yet. Send a message to run <code>recall()</code>
               </div>
             </div>
           </section>
@@ -283,12 +313,12 @@
           <section class="card intel-card activity-card">
             <div class="card-header">
               <div>
-                <h3>Memory Activity Log</h3>
-                <p class="card-sub">Real-time Hindsight &amp; Groq telemetry</p>
+                <h3>Activity log</h3>
+                <p class="card-sub">Recall, inference, and retain timing</p>
               </div>
             </div>
             <div id="activityFeed" class="activity-feed">
-              <div class="empty-state-sm">Waiting for first support interaction...</div>
+              <div class="empty-state-sm">No activity recorded yet</div>
             </div>
           </section>
         </aside>
@@ -299,18 +329,16 @@
         <div class="card vault-card">
           <div class="card-header">
             <div>
-              <h2>Hindsight Memory Vault — <span id="vaultCustomerId" class="mono">customer_001</span></h2>
+              <h2>Memory vault — <span id="vaultCustomerId" class="mono">customer_001</span></h2>
               <p class="card-sub">
-                Live memories fetched directly from Hindsight Cloud (<code>list_memories</code> filtered by customer tag).
+                Persisted memory units returned by Hindsight <code>list_memories()</code>
               </p>
             </div>
-            <button id="refreshVaultBtn" class="btn-secondary" type="button">
-              Refresh from Hindsight Cloud
-            </button>
+            <button id="refreshVaultBtn" class="btn-secondary" type="button">Refresh</button>
           </div>
           <div id="vaultErrorBox" class="chat-error hidden"></div>
           <div id="vaultMemoryList" class="vault-grid">
-            <div class="empty-state-sm">Click "Refresh from Hindsight Cloud" or switch to this tab to load memories.</div>
+            <div class="empty-state-sm">Open this tab or click Refresh to load stored memories</div>
           </div>
         </div>
       </section>
@@ -320,10 +348,10 @@
         <div class="card vault-card">
           <div class="card-header">
             <div>
-              <h2>Support Operations &amp; Memory Impact</h2>
-              <p class="card-sub">Live metrics computed from real Hindsight &amp; Groq operations (zero simulated numbers).</p>
+              <h2>Support analytics</h2>
+              <p class="card-sub">Computed from recorded Hindsight and Groq operations</p>
             </div>
-            <button id="refreshAnalyticsBtn" class="btn-secondary" type="button">Refresh Metrics</button>
+            <button id="refreshAnalyticsBtn" class="btn-secondary" type="button">Refresh</button>
           </div>
 
           <div class="kpi-grid" id="analyticsKpiGrid">
@@ -332,11 +360,11 @@
 
           <div class="analytics-split">
             <div class="guide-block">
-              <h3>Ticket Categories</h3>
+              <h3>Categories</h3>
               <div id="analyticsCategories" class="dist-list"></div>
             </div>
             <div class="guide-block">
-              <h3>Priority Distribution</h3>
+              <h3>Priorities</h3>
               <div id="analyticsPriorities" class="dist-list"></div>
             </div>
           </div>
@@ -346,32 +374,33 @@
       <!-- VIEW 4: SETUP & DEMO GUIDE -->
       <section id="view-guide" class="view-section hidden">
         <div class="card guide-card">
-          <h2>Setup &amp; Hackathon Demo Guide</h2>
+          <h2>Setup and demo guide</h2>
           <p class="guide-lead">
-            RecallDesk AI uses <strong>Hindsight Cloud</strong> for real persistent memory (<code>recall()</code> &amp; <code>retain()</code>) and <strong>Groq</strong> for fast, personalized customer-support responses and real-time ticket triage.
+            RecallDesk AI pairs Hindsight persistent memory (<code>recall()</code> and <code>retain()</code>) with Groq inference for context-aware customer support.
           </p>
 
           <div class="guide-grid">
             <div class="guide-block">
-              <h3>1. Configure API Credentials (<code>.env</code>)</h3>
-              <p>Open the <code>.env</code> file in the project folder and enter:</p>
+              <h3>Environment variables (<code>.env</code>)</h3>
+              <p>Copy <code>.env.example</code> to <code>.env</code> and configure:</p>
               <pre class="code-block">GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
-HINDSIGHT_API_KEY=your_hindsight_cloud_api_key
-HINDSIGHT_BASE_URL=https://api.hindsight.vectorize.io
-HINDSIGHT_BANK_ID=your_hindsight_bank_id</pre>
-              <p class="muted-note">Use a Hindsight Cloud key from <code>https://ui.hindsight.vectorize.io/</code> (not an Inference-only key). Never commit <code>.env</code> to GitHub.</p>
+HINDSIGHT_BASE_URL=http://127.0.0.1:8888
+HINDSIGHT_BANK_ID=RecallDesk-Development
+HINDSIGHT_API_KEY=
+HINDSIGHT_API_LLM_GROQ_SERVICE_TIER=on_demand</pre>
+              <p class="muted-note">Never commit <code>.env</code> to GitHub.</p>
             </div>
 
             <div class="guide-block">
-              <h3>2. Live Demo Script (<code>customer_001</code>)</h3>
+              <h3>Verification walkthrough (<code>customer_001</code>)</h3>
               <ol class="guide-steps">
                 <li>Select <strong>customer_001</strong> in the sidebar.</li>
-                <li>Send: <em>"My name is Rahul. I use your software for my small business. I prefer email support."</em></li>
-                <li>Send a sample issue: <em>"Our invoice PDF export keeps crashing with Error 502 whenever we generate monthly GST reports."</em></li>
-                <li>Click <strong>+ New Conversation</strong> (or restart the server!) to prove persistence.</li>
-                <li>Send: <em>"I am having the same problem again."</em></li>
-                <li>Show judges the <strong>Retrieved Hindsight Memories</strong> panel, <strong>Recurring Issue</strong> badge, <strong>Analytics &amp; Impact</strong> tab, and <strong>Export Report</strong> button!</li>
+                <li>Send: <em>My name is Rahul. I use your software for my small business. I prefer email support.</em></li>
+                <li>Report an issue: <em>Our invoice PDF export keeps crashing with Error 502 whenever we generate monthly GST reports.</em></li>
+                <li>Click <strong>New conversation</strong> (or restart the server) to clear the local session.</li>
+                <li>Send: <em>I am having the same problem again.</em></li>
+                <li>Inspect the <strong>Retrieved memories</strong> ledger, <strong>Recurring issue</strong> tag, and <strong>Export report</strong> output.</li>
               </ol>
             </div>
           </div>

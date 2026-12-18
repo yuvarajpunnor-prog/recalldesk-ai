@@ -52,6 +52,18 @@ def index() -> str:
     return render_template("index.html")
 
 
+@app.route("/favicon.ico", methods=["GET"])
+def favicon() -> Response:
+    """Serve a crisp flat RecallDesk SVG icon to prevent 404 console noise."""
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
+        'stroke="#ededed" stroke-width="1.6" stroke-linecap="round">'
+        '<rect x="3" y="3" width="18" height="18" rx="4" fill="#141415"/>'
+        '<path d="M8 9h8M8 13h5M8 17h3"/></svg>'
+    )
+    return Response(svg, mimetype="image/svg+xml")
+
+
 @app.route("/api/health", methods=["GET"])
 def api_health():
     """Return environment configuration status and optional live API connectivity checks."""

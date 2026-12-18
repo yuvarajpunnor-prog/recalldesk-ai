@@ -151,8 +151,8 @@ function clearChatError() {
   els.chatErrorBox.classList.add("hidden");
 }
 
-function setStatusBadge(el, kind, text) {
-  el.className = `status-badge ${kind}`;
+function setStatusText(el, kind, text) {
+  el.className = `status-text ${kind}`;
   el.textContent = text;
 }
 
@@ -174,33 +174,33 @@ async function fetchHealth(live = false) {
     }
 
     if (!data.hindsight?.configured) {
-      setStatusBadge(els.hindsightStatusBadge, "warn", "Missing .env");
+      setStatusText(els.hindsightStatusBadge, "warn", "Missing .env");
     } else if (data.hindsight.connected === true) {
-      setStatusBadge(
+      setStatusText(
         els.hindsightStatusBadge,
         "ok",
         `Connected (${data.hindsight.latency_ms ?? 0}ms)`
       );
     } else if (data.hindsight.connected === false) {
-      setStatusBadge(els.hindsightStatusBadge, "err", "Auth/Conn Error");
-      showBanner("Hindsight Cloud Error", data.hindsight.message, true);
+      setStatusText(els.hindsightStatusBadge, "err", "Error");
+      showBanner("Hindsight error", data.hindsight.message, true);
     } else {
-      setStatusBadge(els.hindsightStatusBadge, "pending", "Configured");
+      setStatusText(els.hindsightStatusBadge, "pending", "Configured");
     }
 
     if (!data.groq?.configured) {
-      setStatusBadge(els.groqStatusBadge, "warn", "Missing .env");
+      setStatusText(els.groqStatusBadge, "warn", "Missing .env");
     } else if (data.groq.connected === true) {
-      setStatusBadge(els.groqStatusBadge, "ok", `Ready (${data.groq.latency_ms ?? 0}ms)`);
+      setStatusText(els.groqStatusBadge, "ok", `Ready (${data.groq.latency_ms ?? 0}ms)`);
     } else if (data.groq.connected === false) {
-      setStatusBadge(els.groqStatusBadge, "err", "Auth/Conn Error");
-      showBanner("Groq API Error", data.groq.message, true);
+      setStatusText(els.groqStatusBadge, "err", "Error");
+      showBanner("Groq API error", data.groq.message, true);
     } else {
-      setStatusBadge(els.groqStatusBadge, "pending", "Configured");
+      setStatusText(els.groqStatusBadge, "pending", "Configured");
     }
   } catch (err) {
-    setStatusBadge(els.hindsightStatusBadge, "err", "Offline");
-    setStatusBadge(els.groqStatusBadge, "err", "Offline");
+    setStatusText(els.hindsightStatusBadge, "err", "Offline");
+    setStatusText(els.groqStatusBadge, "err", "Offline");
   }
 }
 
@@ -310,11 +310,11 @@ function renderProfile(customer, triage = {}) {
 
   if (cat || prio || sent) {
     els.triageBadgeRow.classList.remove("hidden");
-    els.triageCategoryPill.textContent = cat || "General Support";
+    els.triageCategoryPill.textContent = cat || "General support";
     els.triagePriorityPill.textContent = `Priority: ${prio || "medium"}`;
-    els.triagePriorityPill.className = `triage-pill ${prio || ""}`;
+    els.triagePriorityPill.className = `triage-tag ${prio || ""}`;
     els.triageSentimentPill.textContent = `Sentiment: ${sent || "neutral"}`;
-    els.triageSentimentPill.className = `triage-pill ${sent || ""}`;
+    els.triageSentimentPill.className = `triage-tag ${sent || ""}`;
   } else {
     els.triageBadgeRow.classList.add("hidden");
   }
@@ -351,9 +351,8 @@ function renderMessages(messages) {
 
       const actionsBar = isAssistant
         ? `<div class="message-actions">
-            <span class="message-memory-pill">
-              Recalled ${recalledCount} Hindsight ${recalledCount === 1 ? "memory" : "memories"}
-              ${retainedOk ? "· Retained" : ""}
+            <span class="message-memory-note">
+              ${recalledCount} recalled${retainedOk ? " · retained" : ""}
             </span>
             <button type="button" class="copy-btn" data-copy="${escapeHtml(msg.content)}">Copy</button>
            </div>`
@@ -376,7 +375,7 @@ function renderMessages(messages) {
     btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(btn.getAttribute("data-copy") || "");
-        btn.textContent = "Copied!";
+        btn.textContent = "Copied";
         setTimeout(() => {
           btn.textContent = "Copy";
         }, 1200);
@@ -389,12 +388,12 @@ function renderMessages(messages) {
 
 function renderRecalledMemories(memories) {
   const list = memories || [];
-  els.recalledCountBadge.textContent = `${list.length} recalled`;
+  els.recalledCountBadge.textContent = String(list.length);
 
   if (!list.length) {
     els.recalledMemoriesList.innerHTML = `
       <div class="empty-state-sm">
-        No prior Hindsight memories recalled for this turn yet.
+        No memories recalled yet. Send a message to run <code>recall()</code>
       </div>
     `;
     return;
@@ -406,8 +405,8 @@ function renderRecalledMemories(memories) {
       return `
         <div class="memory-item">
           <div class="memory-item-top">
-            <span class="memory-type-badge">${escapeHtml(mem.type || "memory")}</span>
-            <span class="memory-time">${escapeHtml(when ? formatTime(when) : "Hindsight Cloud")}</span>
+            <span class="memory-type-label">${escapeHtml(mem.type || "memory")}</span>
+            <span class="memory-time">${escapeHtml(when ? formatTime(when) : "Hindsight")}</span>
           </div>
           <p class="memory-text">${escapeHtml(mem.text || "")}</p>
         </div>
@@ -559,7 +558,7 @@ async function loadVaultMemories() {
         (m) => `
         <div class="memory-item">
           <div class="memory-item-top">
-            <span class="memory-type-badge">${escapeHtml(m.type || "memory")}</span>
+            <span class="memory-type-label">${escapeHtml(m.type || "memory")}</span>
             <span class="memory-time">${escapeHtml(m.mentioned_at || m.occurred_start || "")}</span>
           </div>
           <p class="memory-text">${escapeHtml(m.text || "")}</p>
@@ -656,8 +655,8 @@ els.mobileMenuBtn.addEventListener("click", () => {
 els.closeBannerBtn.addEventListener("click", hideBanner);
 
 els.testConnectionsBtn.addEventListener("click", () => {
-  setStatusBadge(els.hindsightStatusBadge, "pending", "Testing...");
-  setStatusBadge(els.groqStatusBadge, "pending", "Testing...");
+  setStatusText(els.hindsightStatusBadge, "pending", "Testing");
+  setStatusText(els.groqStatusBadge, "pending", "Testing");
   fetchHealth(true);
 });
 
