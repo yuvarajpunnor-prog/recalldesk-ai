@@ -163,6 +163,10 @@
             </div>
 
             <div class="chat-header-actions">
+              <div class="mode-toggle" role="group" aria-label="Memory mode">
+                <button id="modeMemoryBtn" type="button" class="mode-btn active" data-mode="memory">With memory</button>
+                <button id="modeStatelessBtn" type="button" class="mode-btn" data-mode="stateless" title="Disable recall() to compare stateless bot vs Hindsight">Stateless</button>
+              </div>
               <select id="sessionSelect" class="select-input" aria-label="Conversation session"></select>
               <button id="newSessionBtn" class="btn-secondary" type="button" title="Start a fresh conversation while keeping Hindsight memories">
                 New conversation
@@ -257,7 +261,10 @@
                 <h3>Customer profile</h3>
                 <p class="card-sub">Updated from Hindsight memory and triage</p>
               </div>
-              <span class="tag-alert" id="profileRecurringBadge" style="display:none;">Recurring issue</span>
+              <div class="profile-header-actions">
+                <span class="tag-alert" id="profileRecurringBadge" style="display:none;">Recurring issue</span>
+                <button id="reflectBtn" type="button" class="btn-secondary-sm" title="Synthesize a customer brief using Hindsight reflect()">Brief</button>
+              </div>
             </div>
             <div class="profile-grid">
               <div class="profile-stat">
@@ -291,6 +298,7 @@
               <span id="triageSentimentPill" class="triage-tag">Sentiment: neutral</span>
             </div>
             <p id="triageActionText" class="triage-action hidden"></p>
+            <div id="reflectBox" class="reflect-box hidden"></div>
           </section>
 
           <!-- Retrieved Hindsight Memories Panel -->

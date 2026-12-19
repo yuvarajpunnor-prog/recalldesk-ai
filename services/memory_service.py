@@ -239,6 +239,45 @@ class MemoryService:
             "customer_tag": customer_tag,
         }
 
+    def reflect_customer_brief(self, customer_id: str) -> dict[str, Any]:
+        """Synthesize an executive support brief across all memories for a customer via reflect()."""
+        client = self._get_client()
+        customer_tag = self._customer_tag(customer_id)
+        query = (
+            f"Summarize everything known about customer {customer_id}: identity, business context, "
+            "communication preferences, recurring technical problems, and successful solutions in 3 concise bullet points."
+        )
+        start = time.perf_counter()
+        try:
+            response = client.reflect(
+                bank_id=self.bank_id,
+                query=query,
+                budget="low",
+                tags=[customer_tag],
+                tags_match="all_strict",
+                include_facts=True,
+                abstain=True,
+            )
+        except Exception as exc:
+            raise MemoryServiceError(self._format_hindsight_exception(exc)) from exc
+
+        elapsed_ms = int((time.perf_counter() - start) * 1000)
+        brief_text = str(getattr(response, "text", "") or "").strip()
+        abstained = bool(getattr(response, "abstained", False))
+        based_on = getattr(response, "based_on", None)
+        facts_count = len(based_on) if isinstance(based_on, list) else 0
+        if abstained or not brief_text:
+            brief_text = "No stored Hindsight memories yet to synthesize a brief for this customer."
+
+        return {
+            "brief": brief_text,
+            "abstained": abstained,
+            "facts_used": facts_count,
+            "duration_ms": elapsed_ms,
+            "bank_id": self.bank_id,
+            "customer_tag": customer_tag,
+        }
+
     def retain_customer_interaction(
         self,
         customer_id: str,
@@ -362,6 +401,45 @@ class MemoryService:
         return {
             "memories": memories,
             "count": len(memories),
+            "duration_ms": elapsed_ms,
+            "bank_id": self.bank_id,
+            "customer_tag": customer_tag,
+        }
+
+    def reflect_customer_brief(self, customer_id: str) -> dict[str, Any]:
+        """Synthesize an executive support brief across all memories for a customer via reflect()."""
+        client = self._get_client()
+        customer_tag = self._customer_tag(customer_id)
+        query = (
+            f"Summarize everything known about customer {customer_id}: identity, business context, "
+            "communication preferences, recurring technical problems, and successful solutions in 3 concise bullet points."
+        )
+        start = time.perf_counter()
+        try:
+            response = client.reflect(
+                bank_id=self.bank_id,
+                query=query,
+                budget="low",
+                tags=[customer_tag],
+                tags_match="all_strict",
+                include_facts=True,
+                abstain=True,
+            )
+        except Exception as exc:
+            raise MemoryServiceError(self._format_hindsight_exception(exc)) from exc
+
+        elapsed_ms = int((time.perf_counter() - start) * 1000)
+        brief_text = str(getattr(response, "text", "") or "").strip()
+        abstained = bool(getattr(response, "abstained", False))
+        based_on = getattr(response, "based_on", None)
+        facts_count = len(based_on) if isinstance(based_on, list) else 0
+        if abstained or not brief_text:
+            brief_text = "No stored Hindsight memories yet to synthesize a brief for this customer."
+
+        return {
+            "brief": brief_text,
+            "abstained": abstained,
+            "facts_used": facts_count,
             "duration_ms": elapsed_ms,
             "bank_id": self.bank_id,
             "customer_tag": customer_tag,

@@ -4,6 +4,7 @@ const state = {
   activeCustomerId: "customer_001",
   activeSessionId: "",
   activeView: "workspace",
+  useMemory: true,
   customers: [],
   sessions: [],
   lastMessageCount: -1,
@@ -41,6 +42,10 @@ const els = {
   sessionSelect: document.getElementById("sessionSelect"),
   newSessionBtn: document.getElementById("newSessionBtn"),
   exportReportBtn: document.getElementById("exportReportBtn"),
+  modeMemoryBtn: document.getElementById("modeMemoryBtn"),
+  modeStatelessBtn: document.getElementById("modeStatelessBtn"),
+  reflectBtn: document.getElementById("reflectBtn"),
+  reflectBox: document.getElementById("reflectBox"),
 
   chatMessages: document.getElementById("chatMessages"),
   pipelineIndicator: document.getElementById("pipelineIndicator"),
@@ -255,6 +260,8 @@ async function selectCustomer(customerId, sessionId = "") {
   els.profileCustomerId.textContent = customerId;
   els.vaultCustomerId.textContent = customerId;
   els.exportReportBtn.href = `/api/customers/${encodeURIComponent(customerId)}/export`;
+  els.reflectBox.classList.add("hidden");
+  els.reflectBox.textContent = "";
 
   renderCustomers();
 
@@ -351,11 +358,13 @@ function renderMessages(messages) {
       const retainedOk = msg.retain_status && msg.retain_status.success;
       const bodyHtml = isAssistant ? renderSafeMarkdown(msg.content) : escapeHtml(msg.content);
 
+      const isStateless = msg.retain_status && msg.retain_status.stateless;
+      const statusNote = isStateless
+        ? "Stateless baseline (memory off)"
+        : `${recalledCount} recalled${retainedOk ? " · retained" : ""}`;
       const actionsBar = isAssistant
         ? `<div class="message-actions">
-            <span class="message-memory-note">
-              ${recalledCount} recalled${retainedOk ? " · retained" : ""}
-            </span>
+            <span class="message-memory-note">${statusNote}</span>
             <button type="button" class="copy-btn" data-copy="${escapeHtml(msg.content)}">Copy</button>
            </div>`
         : "";
@@ -496,6 +505,7 @@ async function sendMessage(event) {
         customer_id: state.activeCustomerId,
         session_id: state.activeSessionId,
         message: text,
+        use_memory: state.useMemory,
       }),
     });
     const data = await res.json();
@@ -720,6 +730,43 @@ els.messageInput.addEventListener("keydown", (e) => {
 
 els.refreshVaultBtn.addEventListener("click", loadVaultMemories);
 els.refreshAnalyticsBtn.addEventListener("click", loadAnalytics);
+
+els.modeMemoryBtn.addEventListener("click", () => {
+  state.useMemory = true;
+  els.modeMemoryBtn.classList.add("active");
+  els.modeStatelessBtn.classList.remove("active");
+});
+
+els.modeStatelessBtn.addEventListener("click", () => {
+  state.useMemory = false;
+  els.modeStatelessBtn.classList.add("active");
+  els.modeMemoryBtn.classList.remove("active");
+});
+
+els.reflectBtn.addEventListener("click", async () => {
+  els.reflectBtn.disabled = true;
+  els.reflectBox.classList.remove("hidden");
+  els.reflectBox.textContent = "Synthesizing brief via Hindsight reflect()...";
+  try {
+    const res = await fetch(
+      `/api/customers/${encodeURIComponent(state.activeCustomerId)}/reflect`,
+      { method: "POST" }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      els.reflectBox.textContent = data.error || "Could not synthesize brief.";
+    } else {
+      els.reflectBox.textContent = data.brief;
+      await selectCustomer(state.activeCustomerId, state.activeSessionId);
+      els.reflectBox.classList.remove("hidden");
+      els.reflectBox.textContent = data.brief;
+    }
+  } catch (err) {
+    els.reflectBox.textContent = `Network error: ${err.message}`;
+  } finally {
+    els.reflectBtn.disabled = false;
+  }
+});
 
 async function syncActiveCustomerQuietly() {
   if (state.isSending || document.hidden) return;

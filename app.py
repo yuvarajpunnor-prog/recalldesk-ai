@@ -206,7 +206,7 @@ def api_new_session(customer_id: str):
 
 @app.route("/api/customers/<customer_id>/memories", methods=["GET"])
 def api_list_customer_memories(customer_id: str):
-    """Fetch stored memories for a customer directly from Hindsight Cloud."""
+    """Fetch stored memories for a customer directly from Hindsight."""
     try:
         clean_id = validate_customer_id(customer_id)
     except ValueError as exc:
@@ -221,6 +221,38 @@ def api_list_customer_memories(customer_id: str):
         return jsonify(result)
     except (MemoryServiceError, RuntimeError) as exc:
         return jsonify({"error": str(exc), "memories": [], "count": 0}), 503
+
+
+@app.route("/api/customers/<customer_id>/reflect", methods=["POST"])
+def api_reflect_customer(customer_id: str):
+    """Synthesize a customer intelligence brief via Hindsight reflect()."""
+    try:
+        clean_id = validate_customer_id(customer_id)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
+    memory_service.reload_env()
+
+    try:
+        hindsight_runtime.ensure_running()
+        result = memory_service.reflect_customer_brief(clean_id)
+        storage.log_activity(
+            customer_id=clean_id,
+            event_type="REFLECT",
+            summary=f"Synthesized customer brief ({result['facts_used']} facts)",
+            duration_ms=result["duration_ms"],
+            status="ok",
+        )
+        return jsonify(result)
+    except (MemoryServiceError, RuntimeError) as exc:
+        storage.log_activity(
+            customer_id=clean_id,
+            event_type="REFLECT",
+            summary=f"Hindsight reflect failed: {exc}",
+            status="error",
+        )
+        return jsonify({"error": str(exc)}), 503
 
 
 @app.route("/api/customers/<customer_id>/export", methods=["GET"])
@@ -459,36 +491,47 @@ def api_chat():
     else:
         session_id = storage.create_session(customer_id)["session_id"]
 
-    recent_messages = storage.get_session_messages(session_id)
+    use_memory = bool(payload.get("use_memory", True))
+    recent_messages = storage.get_session_messages(session_id) if use_memory else []
 
-    # 1. Ensure local Hindsight engine is running (no-op if using remote Cloud URL)
-    hindsight_runtime.ensure_running()
+    if use_memory:
+        # 1. Ensure local Hindsight engine is running (no-op if using remote Cloud URL)
+        hindsight_runtime.ensure_running()
 
-    # 2. Retrieve relevant memories from Hindsight BEFORE generating response
-    try:
-        recall_result = memory_service.recall_customer_memories(customer_id, user_message)
+        # 2. Retrieve relevant memories from Hindsight BEFORE generating response
+        try:
+            recall_result = memory_service.recall_customer_memories(customer_id, user_message)
+            storage.log_activity(
+                customer_id=customer_id,
+                event_type="RECALL",
+                summary=f"Recalled {recall_result['count']} memory item(s) from Hindsight",
+                details={
+                    "customer_tag": recall_result["customer_tag"],
+                    "bank_id": recall_result["bank_id"],
+                    "count": recall_result["count"],
+                },
+                duration_ms=recall_result["duration_ms"],
+                status="ok",
+            )
+        except MemoryServiceError as exc:
+            storage.log_activity(
+                customer_id=customer_id,
+                event_type="RECALL",
+                summary=f"Hindsight recall failed: {exc}",
+                status="error",
+            )
+            return jsonify({"error": str(exc), "step": "hindsight_recall"}), 503
+        recalled_memories = recall_result["memories"]
+    else:
+        recall_result = {"memories": [], "count": 0, "duration_ms": 0}
+        recalled_memories = []
         storage.log_activity(
             customer_id=customer_id,
-            event_type="RECALL",
-            summary=f"Recalled {recall_result['count']} memory item(s) from Hindsight",
-            details={
-                "customer_tag": recall_result["customer_tag"],
-                "bank_id": recall_result["bank_id"],
-                "count": recall_result["count"],
-            },
-            duration_ms=recall_result["duration_ms"],
+            event_type="STATELESS",
+            summary="Comparison mode: skipped Hindsight recall & session history",
+            duration_ms=0,
             status="ok",
         )
-    except MemoryServiceError as exc:
-        storage.log_activity(
-            customer_id=customer_id,
-            event_type="RECALL",
-            summary=f"Hindsight recall failed: {exc}",
-            status="error",
-        )
-        return jsonify({"error": str(exc), "step": "hindsight_recall"}), 503
-
-    recalled_memories = recall_result["memories"]
 
     # 2. Generate personalized reply + triage via Groq with retrieved memories
     try:
@@ -522,40 +565,44 @@ def api_chat():
 
     # 3. Store useful new information from the conversation in Hindsight using retain()
     retain_error: str | None = None
-    try:
-        retain_result = memory_service.retain_customer_interaction(
-            customer_id=customer_id,
-            user_message=user_message,
-            assistant_reply=assistant_reply,
-            session_id=session_id,
-            turn_id=turn_id,
-            timestamp_iso=timestamp_iso,
-            triage=triage,
-        )
-        storage.log_activity(
-            customer_id=customer_id,
-            event_type="RETAIN",
-            summary=f"Retained conversation turn in Hindsight ({retain_result['items_count']} item(s))",
-            details={
-                "document_id": retain_result["document_id"],
-                "tags": retain_result["tags"],
-                "bank_id": retain_result["bank_id"],
-            },
-            duration_ms=retain_result["duration_ms"],
-            status="ok",
-        )
-    except MemoryServiceError as exc:
-        retain_error = str(exc)
-        retain_result = {"success": False, "error": retain_error, "duration_ms": 0}
-        storage.log_activity(
-            customer_id=customer_id,
-            event_type="RETAIN",
-            summary=f"Hindsight retain failed: {exc}",
-            status="error",
-        )
+    if use_memory:
+        try:
+            retain_result = memory_service.retain_customer_interaction(
+                customer_id=customer_id,
+                user_message=user_message,
+                assistant_reply=assistant_reply,
+                session_id=session_id,
+                turn_id=turn_id,
+                timestamp_iso=timestamp_iso,
+                triage=triage,
+            )
+            storage.log_activity(
+                customer_id=customer_id,
+                event_type="RETAIN",
+                summary=f"Retained conversation turn in Hindsight ({retain_result['items_count']} item(s))",
+                details={
+                    "document_id": retain_result["document_id"],
+                    "tags": retain_result["tags"],
+                    "bank_id": retain_result["bank_id"],
+                },
+                duration_ms=retain_result["duration_ms"],
+                status="ok",
+            )
+        except MemoryServiceError as exc:
+            retain_error = str(exc)
+            retain_result = {"success": False, "error": retain_error, "duration_ms": 0}
+            storage.log_activity(
+                customer_id=customer_id,
+                event_type="RETAIN",
+                summary=f"Hindsight retain failed: {exc}",
+                status="error",
+            )
+    else:
+        retain_result = {"success": False, "stateless": True, "duration_ms": 0}
 
     # 4. Save transcripts & learned customer profile insights in SQLite
-    storage.update_customer_insights(customer_id, triage)
+    if use_memory:
+        storage.update_customer_insights(customer_id, triage)
     user_msg_record = storage.add_message(
         session_id=session_id,
         customer_id=customer_id,
